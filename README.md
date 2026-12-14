@@ -26,7 +26,10 @@ OpenAI-shaped ones; never pull, create, copy or delete), only at the one address
 result) so a chat arrives as the model writes it; the tray and the settings page count the calls under way. On
 Spiridush, `<admin>/api/browsers/<id>/ollama/…` is that computer's Ollama: the Remote Control page lists the models
 and tries one, agents have `desktop_models` and `desktop_models_chat` (browsers-mcp), and any Ollama client pointed
-at that address, with the session or the agents' key, talks to it.
+at that address, with the session or the agents' key, talks to it. Marked **Serve as this server's Ollama** in that
+panel, the computer's models are the box's own Ollama too: `http://127.0.0.1:11434` on the server
+(`server/ollama-gateway.mjs`), where agents, the ollama CLI and the apps running there find them with no key and no
+configuration.
 
 ## Build
 
