@@ -1,9 +1,9 @@
 # Spiridus Desktop
 
 A small app (Tauri 2, Rust) that lets Spiridus and its agents see and drive a whole computer, as the
-Spiridus Bridge extension (`../extension`) does a Chrome tab. macOS and Windows (Linux/X11 works too).
+Spiridus Bridge extension (`../extension`) does a Chrome tab. One code base for macOS, Windows and Linux.
 
-- **Pairing**: the same one-time codes as the extension (Spiridus → Browsers → Pair a browser or computer).
+- **Pairing**: the same one-time codes as the extension (Spiridus → Remote Control → Pair a browser or computer).
   The app connects to `<spiridus>/browser-ws` (`../server/browser-bridge.mjs`) with `kind: "desktop"`,
   keeps the token in its config dir (`config.json`, mode 600), reconnects by itself and starts at login.
 - **Commands** (`src-tauri/src/actions.rs`): screenshots per display, mouse and keyboard (enigo), the front
@@ -19,13 +19,14 @@ Spiridus Bridge extension (`../extension`) does a Chrome tab. macOS and Windows 
 ```sh
 cd src-tauri
 cargo build                       # a debug build for this OS
-npx @tauri-apps/cli@2 build       # an installer (dmg / nsis)
+npx @tauri-apps/cli@2 build       # this OS's installers (dmg; nsis; AppImage and deb)
 ```
 
 Linux needs `libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
 libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libegl-dev libgbm-dev libclang-dev`.
-CI (`.github/workflows/desktop.yml`) builds macOS (arm64, x64) and Windows on every change here and
-attaches them to the `desktop-latest` pre-release that the Browsers page links to.
+CI (`.github/workflows/desktop.yml`) builds macOS (arm64, x64), Windows and Linux (x64: AppImage and deb) on
+every change here, each on its own OS since Tauri doesn't cross-compile, and attaches them to the
+`desktop-latest` pre-release that the Remote Control page links to.
 
 ## Unsigned test builds
 
@@ -34,4 +35,10 @@ attaches them to the `desktop-latest` pre-release that the Browsers page links t
   new app to macOS: allow both again after updating.
 - **Windows**: SmartScreen → More info → Run anyway. It can't drive windows of programs running as
   administrator, UAC prompts or the lock screen.
+- **Linux**: the AppImage runs as is once executable (`chmod +x`); the deb pulls in webkit2gtk, the tray's
+  appindicator, libxdo and wmctrl. An X11 session works best: on Wayland the screen comes through the desktop
+  portal (a prompt, once) and input through xdo reaches X11 windows only. The tray needs an app indicator
+  (GNOME: the AppIndicator extension); without one the app still runs, and a second launch opens Settings.
+  Switching to an app and listing them use `wmctrl`; reading the UI (`ui_tree`) isn't there yet, so agents work
+  from screenshots and coordinates.
 - Nothing works at the login or lock screen: someone has to be logged in.
