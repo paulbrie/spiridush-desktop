@@ -13,8 +13,9 @@
 //!   run {command, cwd?, timeoutMs?}              a shell command (zsh/sh -lc; PowerShell on Windows)
 //!   ls {path} | read {path, max?} | write {path, text | base64, append?}
 //!
-//! Input, the clipboard and opening apps need `allow.input`; run needs `allow.shell`; ls/read/write need
-//! `allow.files` (the owner switches them in the app's settings). While paused, only info and displays answer.
+//! Screenshots, ui_tree and apps need `allow.screen`; input, the clipboard and opening apps `allow.input`; run
+//! `allow.shell`; ls/read/write `allow.files` (the owner switches them in the app's settings; a pairing can allow
+//! only the local models: `ollama`, models.rs). While paused, only info and displays answer.
 //! Every input shows in the overlay first (overlay.rs): the cursor going there, who, and what.
 
 use std::sync::Arc;
@@ -279,13 +280,22 @@ pub async fn run(b: &Arc<Bridge>, kind: &str, a: &Value) -> R {
     match kind {
         "info" => Ok(json!({ "info": info(), "displays": displays()?, "allow": cfg.allow, "paused": cfg.paused, "permissions": permissions() })),
         "displays" => Ok(json!(displays()?)),
-        "screenshot" => screenshot(a).await,
+        "screenshot" => {
+            need(cfg.allow.screen, "Seeing the screen")?;
+            screenshot(a).await
+        }
         "click" | "move" | "drag" | "scroll" | "type" | "key" | "open" | "focus" | "clipboard_get" | "clipboard_set" => {
             need(cfg.allow.input, "Mouse and keyboard control")?;
             input(b, kind, a).await
         }
-        "ui_tree" => ui_tree(b).await,
-        "apps" => apps().await,
+        "ui_tree" => {
+            need(cfg.allow.screen, "Seeing the screen")?;
+            ui_tree(b).await
+        }
+        "apps" => {
+            need(cfg.allow.screen, "Seeing the screen")?;
+            apps().await
+        }
         "run" => {
             need(cfg.allow.shell, "Running commands")?;
             overlay::show(&b.app, None, &by(a), &format!("running {}", text(a, "command").unwrap_or("").chars().take(40).collect::<String>()));

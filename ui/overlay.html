@@ -41,7 +41,14 @@
       badge.classList.toggle("hidden", !on);
       badge.classList.toggle("paused", state.paused);
       badge.classList.toggle("working", working);
-      $(".badge span").textContent = state.paused ? "Spiridush · paused" : working ? `${actor} is controlling this computer` : "Spiridush can control this computer";
+      // (a pairing that shares only the local models says so: nothing else is seen or driven)
+      const a = state.allow || {};
+      const modelsOnly = a.models && !a.screen && !a.input && !a.shell && !a.files;
+      $(".badge span").textContent = state.paused
+        ? "Spiridush · paused"
+        : modelsOnly
+          ? working ? `${actor} is asking your models` : "Spiridush can ask your local models"
+          : working ? `${actor} is controlling this computer` : "Spiridush can control this computer";
       $(".glow").classList.toggle("on", on && working);
       if (!working) $(".cursor").classList.remove("on");
     }

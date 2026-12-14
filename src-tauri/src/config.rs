@@ -1,5 +1,5 @@
 //! What the app keeps between runs (`config.json` in its config dir): which Spiridush it pairs with, the
-//! pairing token, this computer's name there, and what its owner lets Spiridush do here.
+//! pairing token, this computer's name there, what its owner lets Spiridush do here, and where its Ollama is.
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -7,17 +7,32 @@ use std::path::PathBuf;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Allow {
+    /// seeing the screens (screenshots, the UI tree, the apps running)
+    pub screen: bool,
     /// mouse, keyboard, clipboard, opening apps
     pub input: bool,
     /// running shell commands
     pub shell: bool,
     /// reading and writing files
     pub files: bool,
+    /// asking this computer's local models (Ollama, models.rs): off unless the owner says so
+    pub models: bool,
 }
 
 impl Default for Allow {
     fn default() -> Self {
-        Allow { input: true, shell: true, files: true }
+        Allow { screen: true, input: true, shell: true, files: true, models: false }
+    }
+}
+
+impl Allow {
+    /// Nothing but the local models.
+    pub fn models_only() -> Self {
+        Allow { screen: false, input: false, shell: false, files: false, models: true }
+    }
+
+    pub fn is_models_only(&self) -> bool {
+        self.models && !self.screen && !self.input && !self.shell && !self.files
     }
 }
 
@@ -32,6 +47,8 @@ pub struct Config {
     /// "Pause" in the tray: commands are refused until resumed (the connection stays)
     pub paused: bool,
     pub allow: Allow,
+    /// where this computer's Ollama answers (models.rs; empty: its default, http://127.0.0.1:11434)
+    pub ollama: String,
 }
 
 impl Config {

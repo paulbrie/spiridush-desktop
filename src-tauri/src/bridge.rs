@@ -1,10 +1,12 @@
 //! The connection to Spiridush: one WebSocket to `<server>/browser-ws` (admin/server/browser-bridge.mjs, the same
 //! hub as the Chrome extension), kept open and reconnected. Pairing claims a one-time code from Spiridush's
 //! Browsers page and keeps the token it gets; after that every connection says hello with the token. Commands
-//! come as `{t:"cmd", id, type, args}` and are answered `{t:"result", id, ok, data | error}` (actions.rs).
+//! come as `{t:"cmd", id, type, args}` and are answered `{t:"result", id, ok, data | error}` (actions.rs); an
+//! `ollama` command is answered in pieces first (`{t:"chunk", id, head | data}`, models.rs).
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -16,7 +18,8 @@ use tokio::sync::{mpsc, oneshot, Notify};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::actions;
-use crate::config::{norm_server, socket_url, Config};
+use crate::config::{norm_server, socket_url, Allow, Config};
+use crate::models;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -40,6 +43,12 @@ pub struct Bridge {
     out: Mutex<Option<mpsc::UnboundedSender<String>>>,
     /// ui_tree refs → their middle (logical points, global), for click {ref}
     pub refs: Mutex<HashMap<String, (f64, f64)>>,
+    /// the models this computer's Ollama has, as last looked up (models::list), for the state and the settings page
+    models: Mutex<Value>,
+    /// looks the models up again now (the address or the switch changed)
+    models_wake: Notify,
+    /// model calls under way (the tray says so)
+    runs: AtomicUsize,
 }
 
 impl Bridge {
@@ -55,6 +64,9 @@ impl Bridge {
             claim: Mutex::new(None),
             out: Mutex::new(None),
             refs: Mutex::new(HashMap::new()),
+            models: Mutex::new(Value::Null),
+            models_wake: Notify::new(),
+            runs: AtomicUsize::new(0),
         })
     }
 
@@ -67,7 +79,33 @@ impl Bridge {
         f(&mut c);
         c.save(&self.cfg_path);
         drop(c);
+        self.models_wake.notify_one();
         self.changed();
+    }
+
+    /// Look up the models Ollama has (when allowed; none otherwise) and keep them for the state.
+    pub async fn refresh_models(&self) {
+        let c = self.config();
+        let v = if c.allow.models { models::list(&models::norm_url(&c.ollama)).await } else { Value::Null };
+        *self.models.lock().unwrap() = v;
+    }
+
+    pub fn models(&self) -> Value {
+        self.models.lock().unwrap().clone()
+    }
+
+    pub fn model_run_began(&self) {
+        self.runs.fetch_add(1, Ordering::Relaxed);
+        self.changed();
+    }
+
+    pub fn model_run_ended(&self) {
+        self.runs.fetch_sub(1, Ordering::Relaxed);
+        self.changed();
+    }
+
+    pub fn model_runs(&self) -> usize {
+        self.runs.load(Ordering::Relaxed)
     }
 
     pub fn status(&self) -> Status {
@@ -101,6 +139,7 @@ impl Bridge {
             "server": c.server, "paired": c.token.is_some(), "name": c.name, "linkId": c.link_id,
             "paused": c.paused, "allow": c.allow, "status": s.state, "error": s.error, "version": VERSION,
             "os": actions::os_name(), "hostname": actions::hostname(), "user": actions::username(),
+            "ollama": c.ollama, "models": self.models(), "runs": self.model_runs(),
         })
     }
 
@@ -110,24 +149,30 @@ impl Bridge {
         }
     }
 
-    /// Our state, for Spiridush's Browsers page: the displays, and what this computer's owner allows.
+    /// Our state, for Spiridush's Remote Control page: the displays, what this computer's owner allows, the models.
     pub fn report_state(&self) {
         let c = self.config();
         self.send(json!({ "t": "state", "state": {
-            "displays": actions::displays().unwrap_or_default(),
+            "displays": if c.allow.screen { actions::displays().unwrap_or_default() } else { vec![] },
             "os": actions::os_name(), "hostname": actions::hostname(), "user": actions::username(),
             "paused": c.paused, "allow": c.allow, "version": VERSION, "permissions": actions::permissions(),
+            "models": self.models(), "runs": self.model_runs(),
         }}));
     }
 
-    /// Pair with a one-time code from Spiridush's Browsers page. Resolves with the name Spiridush gave this computer.
-    pub async fn pair(self: &Arc<Self>, server: &str, code: &str, name: &str) -> Result<String, String> {
+    /// Pair with a one-time code from Spiridush's Remote Control page. Resolves with the name Spiridush gave this
+    /// computer. `models_only`: this pairing allows nothing but the local models (set before the claim, so the first
+    /// command already meets it); otherwise the switches stay as they are.
+    pub async fn pair(self: &Arc<Self>, server: &str, code: &str, name: &str, models_only: bool) -> Result<String, String> {
         let server = norm_server(server)?;
         let (tx, rx) = oneshot::channel();
         self.update(|c| {
             c.server = server.clone();
             c.token = None;
             c.link_id = None;
+            if models_only {
+                c.allow = Allow::models_only();
+            }
         });
         *self.claim.lock().unwrap() = Some((code.trim().to_string(), name.trim().to_string(), tx));
         self.hangup.notify_waiters();
@@ -219,12 +264,17 @@ impl Bridge {
             };
 
             // Our state again every minute: displays come and go, and on macOS the list is empty until Screen
-            // Recording is allowed, which can happen after we connected.
+            // Recording is allowed, which can happen after we connected; the models come and go too, and are
+            // looked up at once when the switch or the address changes.
             let reporter = {
                 let me = Arc::clone(&self);
                 tokio::spawn(async move {
                     loop {
-                        tokio::time::sleep(Duration::from_secs(60)).await;
+                        tokio::select! {
+                            _ = tokio::time::sleep(Duration::from_secs(60)) => {}
+                            _ = me.models_wake.notified() => {}
+                        }
+                        me.refresh_models().await;
                         me.report_state();
                     }
                 })
@@ -332,6 +382,10 @@ impl Bridge {
                     let id = v["id"].clone();
                     let kind = v["type"].as_str().unwrap_or("").to_string();
                     let args = v.get("args").cloned().unwrap_or(json!({}));
+                    if kind == "ollama" {
+                        models::relay(&me, id, &args).await;
+                        return;
+                    }
                     let reply = match actions::run(&me, &kind, &args).await {
                         Ok(data) => json!({ "t": "result", "id": id, "ok": true, "data": data }),
                         Err(e) => json!({ "t": "result", "id": id, "ok": false, "error": e }),

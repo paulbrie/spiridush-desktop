@@ -29,9 +29,21 @@ function render(s) {
     $("name").value = s.name || s.hostname || "";
     filled = true;
   }
+  $("allowScreen").checked = s.allow.screen;
   $("allowInput").checked = s.allow.input;
   $("allowShell").checked = s.allow.shell;
   $("allowFiles").checked = s.allow.files;
+  $("allowModels").checked = s.allow.models;
+  $("modelsBox").classList.toggle("hidden", !s.allow.models);
+  if (document.activeElement !== $("ollama")) $("ollama").value = s.ollama || "";
+  const m = s.models;
+  $("modelsText").textContent = !m
+    ? ""
+    : m.error
+      ? `Ollama isn't answering at ${m.url}: ${m.error}`
+      : m.list.length
+        ? `${m.list.length} model${m.list.length === 1 ? "" : "s"} at ${m.url}: ${m.list.map((x) => x.name).join(", ")}${s.runs ? ` · answering (${s.runs})` : ""}`
+        : `Ollama answers at ${m.url} but has no model yet (ollama pull …)`;
   $("paused").checked = s.paused;
   $("user").textContent = s.user || "you";
   const os = s.os.split(" ")[0];
@@ -48,7 +60,7 @@ $("pairForm").addEventListener("submit", async (e) => {
   $("pairBtn").disabled = true;
   $("pairBtn").textContent = "Pairing…";
   try {
-    await invoke("pair", { server: $("server").value, code: $("code").value, name: $("name").value });
+    await invoke("pair", { server: $("server").value, code: $("code").value, name: $("name").value, share: $("share").value });
     $("code").value = "";
   } catch (err) {
     $("error").textContent = String(err);
@@ -58,8 +70,17 @@ $("pairForm").addEventListener("submit", async (e) => {
     $("pairBtn").textContent = "Pair";
   }
 });
-const allow = () => invoke("set_allow", { input: $("allowInput").checked, shell: $("allowShell").checked, files: $("allowFiles").checked });
-for (const id of ["allowInput", "allowShell", "allowFiles"]) $(id).addEventListener("change", allow);
+const allow = () =>
+  invoke("set_allow", {
+    screen: $("allowScreen").checked,
+    input: $("allowInput").checked,
+    shell: $("allowShell").checked,
+    files: $("allowFiles").checked,
+    models: $("allowModels").checked,
+  });
+for (const id of ["allowScreen", "allowInput", "allowShell", "allowFiles", "allowModels"]) $(id).addEventListener("change", allow);
+$("ollama").addEventListener("change", () => invoke("set_ollama", { url: $("ollama").value }));
+$("checkModels").addEventListener("click", () => invoke("refresh_models"));
 $("paused").addEventListener("change", () => invoke("set_paused", { paused: $("paused").checked }));
 $("reconnect").addEventListener("click", () => invoke("reconnect"));
 $("chat").addEventListener("click", () => invoke("show_chat"));

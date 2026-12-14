@@ -7,7 +7,12 @@
   <div id="error" class="err hidden" style="margin-top: 6px"></div>
 
   <form id="pairForm" class="card hidden">
-    <div class="muted">On Spiridush, open <b>Remote Control</b>, click <b>Pair a browser or computer</b> and type the code here. This computer can then be seen and controlled from Spiridush, by everyone signed in to it, and by its agents.</div>
+    <div class="muted">On Spiridush, open <b>Remote Control</b>, click <b>Pair a browser or computer</b> and type the code here. What you share below can then be used from Spiridush, by everyone signed in to it, and by its agents.</div>
+    <label for="share">What to share</label>
+    <select id="share">
+      <option value="all">Everything: the screens, mouse and keyboard, commands, files</option>
+      <option value="models">Only my local models (Ollama): nothing else on this computer</option>
+    </select>
     <label for="server">Spiridush address</label>
     <input id="server" type="url" placeholder="https://your-host/admin" required>
     <label for="code">Code</label>
@@ -20,10 +25,16 @@
   <div id="paired" class="hidden">
     <div class="card">
       <div style="font-weight: 600">What Spiridush may do here</div>
-      <div class="muted">It can always see the screens. Switch off what it shouldn't do.</div>
+      <div class="muted">Switch off what it shouldn't do; it refuses the rest here, on this computer.</div>
+      <label class="switch"><input type="checkbox" id="allowScreen"><span>See the screens (and the apps and windows open)</span></label>
       <label class="switch"><input type="checkbox" id="allowInput"><span>Mouse, keyboard, clipboard, opening apps</span></label>
       <label class="switch"><input type="checkbox" id="allowShell"><span>Run commands (a terminal, as <span id="user"></span>)</span></label>
       <label class="switch"><input type="checkbox" id="allowFiles"><span>Read and write files</span></label>
+      <label class="switch"><input type="checkbox" id="allowModels"><span>Ask my local models (Ollama)</span></label>
+      <div id="modelsBox" class="hidden" style="margin: 4px 0 0 26px">
+        <div class="row"><input id="ollama" type="text" placeholder="http://127.0.0.1:11434" style="flex: 1"><button id="checkModels" type="button">Check</button></div>
+        <div class="muted" id="modelsText" style="margin-top: 4px"></div>
+      </div>
       <label class="switch"><input type="checkbox" id="paused"><span><b>Pause</b>: refuse everything until resumed</span></label>
     </div>
     <div class="card" id="perms">

@@ -14,6 +14,20 @@ Spiridush Bridge extension (`../extension`) does a Chrome tab. One code base for
   state and pauses it; Settings switches off input, commands or files; the chat window talks to Spiridush's
   terminals (the extension's `/api/browsers/ext/*` routes, with the pairing token).
 
+## Local models only
+
+A pairing can share this computer's Ollama and nothing else: pick **Only my local models** when pairing (or switch
+the others off later; `allow.screen` covers screenshots, the UI tree and the apps list). The app refuses every
+other command on the Mac side, whatever the hub asks, and the overlay's badge says "Spiridush can ask your local
+models". The hub reaches Ollama through the app's `ollama` command (`src-tauri/src/models.rs`): only the calls that
+list, describe and answer (`/api/tags`, `/api/show`, `/api/chat`, `/api/generate`, `/api/embed`, the `/v1`
+OpenAI-shaped ones; never pull, create, copy or delete), only at the one address in Settings
+(`http://127.0.0.1:11434` by default), the answer streamed back in pieces (`{t:"chunk", head | data}`, then the
+result) so a chat arrives as the model writes it; the tray and the settings page count the calls under way. On
+Spiridush, `<admin>/api/browsers/<id>/ollama/…` is that computer's Ollama: the Remote Control page lists the models
+and tries one, agents have `desktop_models` and `desktop_models_chat` (browsers-mcp), and any Ollama client pointed
+at that address, with the session or the agents' key, talks to it.
+
 ## Build
 
 ```sh

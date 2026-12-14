@@ -7,6 +7,7 @@
 mod actions;
 mod bridge;
 mod config;
+mod models;
 mod overlay;
 mod tray;
 
@@ -54,8 +55,8 @@ fn get_state(b: State<'_, Arc<Bridge>>) -> Value {
 }
 
 #[tauri::command]
-async fn pair(b: State<'_, Arc<Bridge>>, server: String, code: String, name: String) -> Result<String, String> {
-    b.inner().clone().pair(&server, &code, &name).await
+async fn pair(b: State<'_, Arc<Bridge>>, server: String, code: String, name: String, share: Option<String>) -> Result<String, String> {
+    b.inner().clone().pair(&server, &code, &name, share.as_deref() == Some("models")).await
 }
 
 #[tauri::command]
@@ -79,12 +80,31 @@ fn set_paused(b: State<'_, Arc<Bridge>>, paused: bool) {
 }
 
 #[tauri::command]
-fn set_allow(b: State<'_, Arc<Bridge>>, input: bool, shell: bool, files: bool) {
+fn set_allow(b: State<'_, Arc<Bridge>>, screen: bool, input: bool, shell: bool, files: bool, models: bool) {
     b.update(|c| {
+        c.allow.screen = screen;
         c.allow.input = input;
         c.allow.shell = shell;
         c.allow.files = files;
+        c.allow.models = models;
     });
+}
+
+/// Where this computer's Ollama is (the settings page); the models there are looked up again.
+#[tauri::command]
+async fn set_ollama(b: State<'_, Arc<Bridge>>, url: String) -> Result<(), ()> {
+    b.update(|c| c.ollama = url.trim().to_string());
+    b.refresh_models().await;
+    b.changed();
+    Ok(())
+}
+
+/// The settings page's "Check": the models Ollama has, now.
+#[tauri::command]
+async fn refresh_models(b: State<'_, Arc<Bridge>>) -> Result<(), ()> {
+    b.refresh_models().await;
+    b.changed();
+    Ok(())
 }
 
 /// The chat window's calls to Spiridush (/api/browsers/ext/…), made here with the pairing token. Only these.
@@ -126,7 +146,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--background"])))
-        .invoke_handler(tauri::generate_handler![get_state, show_chat, pair, unpair, reconnect, set_paused, set_allow, ext_api])
+        .invoke_handler(tauri::generate_handler![get_state, show_chat, pair, unpair, reconnect, set_paused, set_allow, set_ollama, refresh_models, ext_api])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory); // a menu bar app: no Dock icon
@@ -140,6 +160,12 @@ pub fn run() {
             }
             overlay::create(app.handle());
             tauri::async_runtime::spawn(b.clone().run());
+            // the models Ollama has, for the settings page, before anything is paired
+            let b2 = b.clone();
+            tauri::async_runtime::spawn(async move {
+                b2.refresh_models().await;
+                b2.changed();
+            });
             // first run, or unpaired: show how to pair (at login it starts quietly)
             if std::env::args().any(|a| a == "--chat") {
                 open_chat(app.handle());

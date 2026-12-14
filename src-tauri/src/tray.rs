@@ -57,10 +57,16 @@ pub fn refresh(app: &AppHandle) {
     let c = b.config();
     let s = b.status();
     let host = c.server.split("://").nth(1).unwrap_or(&c.server).split('/').next().unwrap_or("").to_string();
+    let runs = b.model_runs();
     let line = match (c.token.is_some(), s.state.as_str()) {
         (false, _) => "Not paired: open Settings".to_string(),
         (true, "connected") if c.paused => format!("Paused · {host}"),
-        (true, "connected") => format!("Connected to {host} as {}", c.name),
+        (true, "connected") => format!(
+            "Connected to {host} as {}{}{}",
+            c.name,
+            if c.allow.is_models_only() { " · local models only" } else { "" },
+            if runs > 0 { format!(" · answering with your models ({runs})") } else { String::new() }
+        ),
         (true, "connecting") => format!("Connecting to {host}…"),
         (true, _) => format!("Offline · {}", if s.error.is_empty() { host } else { s.error.clone() }),
     };
