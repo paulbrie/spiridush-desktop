@@ -1,5 +1,5 @@
 //! A transparent, click-through window over each display (ui/overlay.html): while connected, a small
-//! "Spiridus can control this computer" badge; when it acts, its cursor gliding to where, a line saying
+//! "Spiridush can control this computer" badge; when it acts, its cursor gliding to where, a line saying
 //! who and what, and a glow round the screen.
 
 use serde_json::json;
@@ -15,7 +15,7 @@ pub fn create(app: &AppHandle) {
             continue;
         }
         let mut b = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(format!("overlay.html?display={}", d.id).into()))
-            .title("Spiridus overlay")
+            .title("Spiridush overlay")
             .transparent(true)
             .decorations(false)
             .always_on_top(true)

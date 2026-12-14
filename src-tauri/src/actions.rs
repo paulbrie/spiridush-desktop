@@ -1,4 +1,4 @@
-//! What Spiridus can ask this computer to do (`{t:"cmd", type, args}` from bridge.rs):
+//! What Spiridush can ask this computer to do (`{t:"cmd", type, args}` from bridge.rs):
 //!
 //!   info | displays                              the OS, host, user, and the displays (logical points)
 //!   screenshot {display?, maxWidth?, quality?}   a JPEG of one display; width/height are the display's points,
@@ -50,7 +50,7 @@ pub fn username() -> String {
 }
 
 pub fn info() -> Value {
-    json!({ "userAgent": format!("Spiridus Desktop {VERSION} ({})", os_name()), "platform": std::env::consts::OS,
+    json!({ "userAgent": format!("Spiridush Desktop {VERSION} ({})", os_name()), "platform": std::env::consts::OS,
             "version": VERSION, "os": os_name(), "hostname": hostname(), "user": username() })
 }
 
@@ -169,7 +169,7 @@ fn screen_allowed() -> Result<(), String> {
     #[cfg(target_os = "macos")]
     if !unsafe { CGPreflightScreenCaptureAccess() } {
         unsafe { CGRequestScreenCaptureAccess() };
-        return Err("Spiridus Desktop may not see this screen yet: System Settings → Privacy & Security → Screen Recording → allow Spiridus Desktop, then quit and reopen it (without it macOS shows only the wallpaper)".into());
+        return Err("Spiridush Desktop may not see this screen yet: System Settings → Privacy & Security → Screen Recording → allow Spiridush Desktop, then quit and reopen it (without it macOS shows only the wallpaper)".into());
     }
     Ok(())
 }
@@ -183,7 +183,7 @@ fn text<'a>(a: &'a Value, k: &str) -> Option<&'a str> {
     a.get(k).and_then(|v| v.as_str())
 }
 fn by(a: &Value) -> String {
-    text(a, "by").map(|s| s.chars().take(40).collect()).filter(|s: &String| !s.trim().is_empty()).unwrap_or_else(|| "Spiridus".into())
+    text(a, "by").map(|s| s.chars().take(40).collect()).filter(|s: &String| !s.trim().is_empty()).unwrap_or_else(|| "Spiridush".into())
 }
 
 /// Where an input command means, in input coordinates: a ref from ui_tree, or x, y on a display.
@@ -210,7 +210,7 @@ async fn announce(b: &Bridge, a: &Value, at: Option<(i32, i32)>, what: &str) {
 }
 
 fn with_enigo<T>(f: impl FnOnce(&mut Enigo) -> Result<T, String>) -> Result<T, String> {
-    let mut e = Enigo::new(&Settings::default()).map_err(|e| format!("can't control the input: {e} (on macOS: System Settings → Privacy & Security → Accessibility → allow Spiridus Desktop)"))?;
+    let mut e = Enigo::new(&Settings::default()).map_err(|e| format!("can't control the input: {e} (on macOS: System Settings → Privacy & Security → Accessibility → allow Spiridush Desktop)"))?;
     f(&mut e)
 }
 fn ie<E: std::fmt::Display>(e: E) -> String {
@@ -306,7 +306,7 @@ async fn screenshot(a: &Value) -> R {
     screen_allowed()?;
     tokio::task::spawn_blocking(move || {
         let (d, m) = pick(id)?;
-        let img = m.capture_image().map_err(|e| format!("can't capture the screen: {e} (on macOS: System Settings → Privacy & Security → Screen Recording → allow Spiridus Desktop)"))?;
+        let img = m.capture_image().map_err(|e| format!("can't capture the screen: {e} (on macOS: System Settings → Privacy & Security → Screen Recording → allow Spiridush Desktop)"))?;
         let w = (d.width.min(max_w)).round().max(1.0) as u32;
         let h = ((d.height * w as f64 / d.width).round().max(1.0)) as u32;
         let small = image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle);
@@ -534,7 +534,7 @@ async fn apps() -> R {
     #[cfg(windows)]
     let r = exec("powershell.exe", &["-NoProfile", "-Command", WIN_APPS], None, 15_000, 200_000).await;
     #[cfg(all(unix, not(target_os = "macos")))]
-    let r = exec("sh", &["-c", "(wmctrl -lp 2>/dev/null || ps -eo pid,comm --no-headers | head -100) | grep -v 'Spiridus overlay'"], None, 10_000, 200_000).await;
+    let r = exec("sh", &["-c", "(wmctrl -lp 2>/dev/null || ps -eo pid,comm --no-headers | head -100) | grep -v 'Spiridush overlay'"], None, 10_000, 200_000).await;
     let v = r?;
     let out = v["stdout"].as_str().unwrap_or("").trim().to_string();
     Ok(serde_json::from_str::<Value>(&out).unwrap_or(json!({ "text": out })))
@@ -567,7 +567,7 @@ async fn ui_tree(b: &Arc<Bridge>) -> R {
     let tree: Value = serde_json::from_str(raw).map_err(|_| {
         let err = v["stderr"].as_str().unwrap_or("").trim();
         if err.contains("-1719") || err.contains("assistive") {
-            "Spiridus Desktop may not read the UI yet: System Settings → Privacy & Security → Accessibility → allow it".to_string()
+            "Spiridush Desktop may not read the UI yet: System Settings → Privacy & Security → Accessibility → allow it".to_string()
         } else {
             format!("couldn't read the UI: {}", if err.is_empty() { raw } else { err }.chars().take(300).collect::<String>())
         }

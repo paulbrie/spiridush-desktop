@@ -7,7 +7,7 @@ $("logo").innerHTML = WISP;
 let filled = false;
 
 const PERMS = {
-  macOS: "macOS asks once for each: <b>Screen Recording</b> (to see the screen) and <b>Accessibility</b> (to click, type and read the UI), in System Settings → Privacy &amp; Security. Switch Spiridus Desktop on in both, then quit and reopen it.",
+  macOS: "macOS asks once for each: <b>Screen Recording</b> (to see the screen) and <b>Accessibility</b> (to click, type and read the UI), in System Settings → Privacy &amp; Security. Switch Spiridush Desktop on in both, then quit and reopen it.",
   Windows: "Windows needs nothing more. It can't control windows of programs running as administrator, nor UAC prompts or the lock screen.",
   Linux: "On Linux it works under X11; reading the UI isn't supported yet.",
 };
@@ -64,7 +64,7 @@ $("paused").addEventListener("change", () => invoke("set_paused", { paused: $("p
 $("reconnect").addEventListener("click", () => invoke("reconnect"));
 $("chat").addEventListener("click", () => invoke("show_chat"));
 $("unpair").addEventListener("click", async () => {
-  if (!confirm("Unpair this computer? Spiridus won't see or control it until it's paired again.")) return;
+  if (!confirm("Unpair this computer? Spiridush won't see or control it until it's paired again.")) return;
   await invoke("unpair");
   filled = false;
   refresh();

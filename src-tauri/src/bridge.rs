@@ -1,5 +1,5 @@
-//! The connection to Spiridus: one WebSocket to `<server>/browser-ws` (admin/server/browser-bridge.mjs, the same
-//! hub as the Chrome extension), kept open and reconnected. Pairing claims a one-time code from Spiridus's
+//! The connection to Spiridush: one WebSocket to `<server>/browser-ws` (admin/server/browser-bridge.mjs, the same
+//! hub as the Chrome extension), kept open and reconnected. Pairing claims a one-time code from Spiridush's
 //! Browsers page and keeps the token it gets; after that every connection says hello with the token. Commands
 //! come as `{t:"cmd", id, type, args}` and are answered `{t:"result", id, ok, data | error}` (actions.rs).
 
@@ -87,7 +87,7 @@ impl Bridge {
         self.changed();
     }
 
-    /// Tell the windows (settings, chat, overlays) and the tray that something changed, and Spiridus our state.
+    /// Tell the windows (settings, chat, overlays) and the tray that something changed, and Spiridush our state.
     pub fn changed(&self) {
         let _ = self.app.emit("bridge-state", self.ui_state());
         crate::tray::refresh(&self.app);
@@ -110,7 +110,7 @@ impl Bridge {
         }
     }
 
-    /// Our state, for Spiridus's Browsers page: the displays, and what this computer's owner allows.
+    /// Our state, for Spiridush's Browsers page: the displays, and what this computer's owner allows.
     pub fn report_state(&self) {
         let c = self.config();
         self.send(json!({ "t": "state", "state": {
@@ -120,7 +120,7 @@ impl Bridge {
         }}));
     }
 
-    /// Pair with a one-time code from Spiridus's Browsers page. Resolves with the name Spiridus gave this computer.
+    /// Pair with a one-time code from Spiridush's Browsers page. Resolves with the name Spiridush gave this computer.
     pub async fn pair(self: &Arc<Self>, server: &str, code: &str, name: &str) -> Result<String, String> {
         let server = norm_server(server)?;
         let (tx, rx) = oneshot::channel();
@@ -262,7 +262,7 @@ impl Bridge {
             }
             self.fail_claim(if reason.is_empty() { "the connection closed".into() } else { reason.clone() });
             if code == 4401 {
-                // revoked, or a token Spiridus doesn't know: wait for a new pairing
+                // revoked, or a token Spiridush doesn't know: wait for a new pairing
                 self.update(|c| {
                     c.token = None;
                     c.link_id = None;

@@ -27,12 +27,12 @@
   <div class="cursor"><svg viewBox="0 0 20 20"><path d="M2 2 L17 9 L10 11 L8 18 Z" fill="#7c3aed" stroke="white" stroke-width="1.5"/></svg><span></span></div>
   <div class="trace"></div>
   <script type="module">
-    // One of these over each display (overlay.rs): click-through, it only shows what Spiridus does.
+    // One of these over each display (overlay.rs): click-through, it only shows what Spiridush does.
     const { listen } = window.__TAURI__.event;
     const { invoke } = window.__TAURI__.core;
     const me = Number(new URLSearchParams(location.search).get("display"));
     const $ = (s) => document.querySelector(s);
-    let state = { paired: false, status: "idle", paused: false }, last = 0, actor = "Spiridus", tTrace, tWork;
+    let state = { paired: false, status: "idle", paused: false }, last = 0, actor = "Spiridush", tTrace, tWork;
 
     function render() {
       const working = Date.now() - last < 6000;
@@ -41,7 +41,7 @@
       badge.classList.toggle("hidden", !on);
       badge.classList.toggle("paused", state.paused);
       badge.classList.toggle("working", working);
-      $(".badge span").textContent = state.paused ? "Spiridus · paused" : working ? `${actor} is controlling this computer` : "Spiridus can control this computer";
+      $(".badge span").textContent = state.paused ? "Spiridush · paused" : working ? `${actor} is controlling this computer` : "Spiridush can control this computer";
       $(".glow").classList.toggle("on", on && working);
       if (!working) $(".cursor").classList.remove("on");
     }
@@ -50,7 +50,7 @@
 
     listen("action", ({ payload: a }) => {
       last = Date.now();
-      actor = a.by || "Spiridus";
+      actor = a.by || "Spiridush";
       const here = a.display === me;
       if (here && a.x != null) {
         const c = $(".cursor");

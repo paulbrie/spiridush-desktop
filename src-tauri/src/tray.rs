@@ -1,4 +1,4 @@
-//! The menu bar / system tray icon: the connection's state, Talk to Spiridus, Settings, Pause, Quit.
+//! The menu bar / system tray icon: the connection's state, Talk to Spiridush, Settings, Pause, Quit.
 
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -13,10 +13,10 @@ pub struct TrayItems {
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", "Not paired", false, None::<&str>)?;
-    let chat = MenuItem::with_id(app, "chat", "Talk to Spiridus…", true, None::<&str>)?;
+    let chat = MenuItem::with_id(app, "chat", "Talk to Spiridush…", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
     let pause = CheckMenuItem::with_id(app, "pause", "Pause control", true, false, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Spiridus Desktop", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Spiridush Desktop", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&status, &sep, &chat, &settings, &pause, &sep2, &quit])?;
@@ -24,7 +24,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
     TrayIconBuilder::with_id("main")
         .icon(app.default_window_icon().cloned().expect("an app icon"))
-        .tooltip("Spiridus Desktop")
+        .tooltip("Spiridush Desktop")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, ev| match ev.id().as_ref() {
@@ -67,6 +67,6 @@ pub fn refresh(app: &AppHandle) {
     let _ = items.status.set_text(line.clone());
     let _ = items.pause.set_checked(c.paused);
     if let Some(t) = app.tray_by_id("main") {
-        let _ = t.set_tooltip(Some(format!("Spiridus Desktop · {line}")));
+        let _ = t.set_tooltip(Some(format!("Spiridush Desktop · {line}")));
     }
 }

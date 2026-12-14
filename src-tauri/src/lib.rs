@@ -1,8 +1,8 @@
-//! Spiridus Desktop: lets a Spiridus admin (and its agents) see and drive this computer, as the Spiridus Bridge
-//! Chrome extension does a browser tab. It pairs with a one-time code from Spiridus's Browsers page, then keeps
-//! a connection open (bridge.rs), starts at login, and runs what Spiridus asks (actions.rs), showing every
+//! Spiridush Desktop: lets a Spiridush admin (and its agents) see and drive this computer, as the Spiridush Bridge
+//! Chrome extension does a browser tab. It pairs with a one-time code from Spiridush's Browsers page, then keeps
+//! a connection open (bridge.rs), starts at login, and runs what Spiridush asks (actions.rs), showing every
 //! action on screen (overlay.rs). The tray (tray.rs) shows the state and pauses it; the chat window talks to
-//! Spiridus's terminals.
+//! Spiridush's terminals.
 
 mod actions;
 mod bridge;
@@ -39,11 +39,11 @@ fn show_window(app: &AppHandle, label: &str, page: &str, title: &str, w: f64, h:
 }
 
 pub fn open_settings(app: &AppHandle) {
-    show_window(app, "settings", "settings.html", "Spiridus Desktop", 440.0, 640.0, false);
+    show_window(app, "settings", "settings.html", "Spiridush Desktop", 440.0, 640.0, false);
 }
 
 pub fn open_chat(app: &AppHandle) {
-    show_window(app, "chat", "chat.html", "Talk to Spiridus", 420.0, 600.0, true);
+    show_window(app, "chat", "chat.html", "Talk to Spiridush", 420.0, 600.0, true);
 }
 
 // ---------------------------------------------------------------- what the app's pages call
@@ -87,7 +87,7 @@ fn set_allow(b: State<'_, Arc<Bridge>>, input: bool, shell: bool, files: bool) {
     });
 }
 
-/// The chat window's calls to Spiridus (/api/browsers/ext/…), made here with the pairing token. Only these.
+/// The chat window's calls to Spiridush (/api/browsers/ext/…), made here with the pairing token. Only these.
 #[tauri::command]
 async fn ext_api(b: State<'_, Arc<Bridge>>, method: String, path: String, query: Option<Value>, body: Option<Value>) -> Result<Value, String> {
     let allowed = matches!((method.as_str(), path.as_str()), ("GET", "terminals") | ("GET", "screen") | ("POST", "talk") | ("POST", "key"));
@@ -95,7 +95,7 @@ async fn ext_api(b: State<'_, Arc<Bridge>>, method: String, path: String, query:
         return Err(format!("not allowed: {method} {path}"));
     }
     let c = b.config();
-    let token = c.token.ok_or("this computer isn't paired with Spiridus")?;
+    let token = c.token.ok_or("this computer isn't paired with Spiridush")?;
     let client = reqwest::Client::new();
     let url = format!("{}/api/browsers/ext/{path}", c.server);
     let mut req = if method == "GET" { client.get(url) } else { client.post(url) };
@@ -106,7 +106,7 @@ async fn ext_api(b: State<'_, Arc<Bridge>>, method: String, path: String, query:
     if let Some(body) = body {
         req = req.json(&body);
     }
-    let res = req.bearer_auth(token).timeout(std::time::Duration::from_secs(30)).send().await.map_err(|e| format!("can't reach Spiridus: {e}"))?;
+    let res = req.bearer_auth(token).timeout(std::time::Duration::from_secs(30)).send().await.map_err(|e| format!("can't reach Spiridush: {e}"))?;
     let status = res.status();
     let data: Value = res.json().await.unwrap_or(Value::Null);
     if !status.is_success() {
@@ -149,7 +149,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("couldn't start Spiridus Desktop")
+        .expect("couldn't start Spiridush Desktop")
         .run(|_app, event| {
             // closing its windows doesn't quit it: it lives in the tray
             if let RunEvent::ExitRequested { api, code: None, .. } = event {

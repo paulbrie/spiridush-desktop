@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Spiridus Desktop",
+  "productName": "Spiridush Desktop",
   "version": "0.2.0",
   "identifier": "ai.teleporthq.spiridus.desktop",
   "build": {

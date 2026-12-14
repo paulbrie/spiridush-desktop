@@ -1,5 +1,5 @@
-//! What the app keeps between runs (`config.json` in its config dir): which Spiridus it pairs with, the
-//! pairing token, this computer's name there, and what its owner lets Spiridus do here.
+//! What the app keeps between runs (`config.json` in its config dir): which Spiridush it pairs with, the
+//! pairing token, this computer's name there, and what its owner lets Spiridush do here.
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -64,7 +64,7 @@ impl Config {
 pub fn norm_server(raw: &str) -> Result<String, String> {
     let mut s = raw.trim().trim_end_matches('/').to_string();
     if s.is_empty() {
-        return Err("the Spiridus address is empty".into());
+        return Err("the Spiridush address is empty".into());
     }
     if !s.starts_with("http://") && !s.starts_with("https://") {
         s = format!("https://{s}");

@@ -1,7 +1,7 @@
 [package]
 name = "spiridus-desktop"
 version = "0.2.0"
-description = "Spiridus Desktop: lets your Spiridus admin and its agents see and drive this computer"
+description = "Spiridush Desktop: lets your Spiridush admin and its agents see and drive this computer"
 edition = "2021"
 
 [lib]

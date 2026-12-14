@@ -1,4 +1,4 @@
-// Talk to Spiridus's terminals from this computer: the same as the Chrome extension's chat bubble (its routes,
+// Talk to Spiridush's terminals from this computer: the same as the Chrome extension's chat bubble (its routes,
 // /api/browsers/ext/…), through the app (ext_api in lib.rs), which holds the pairing token.
 import { WISP } from "./wisp.js";
 

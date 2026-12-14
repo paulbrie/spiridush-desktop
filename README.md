@@ -1,17 +1,17 @@
-# Spiridus Desktop
+# Spiridush Desktop
 
-A small app (Tauri 2, Rust) that lets Spiridus and its agents see and drive a whole computer, as the
-Spiridus Bridge extension (`../extension`) does a Chrome tab. One code base for macOS, Windows and Linux.
+A small app (Tauri 2, Rust) that lets Spiridush and its agents see and drive a whole computer, as the
+Spiridush Bridge extension (`../extension`) does a Chrome tab. One code base for macOS, Windows and Linux.
 
-- **Pairing**: the same one-time codes as the extension (Spiridus → Remote Control → Pair a browser or computer).
+- **Pairing**: the same one-time codes as the extension (Spiridush → Remote Control → Pair a browser or computer).
   The app connects to `<spiridus>/browser-ws` (`../server/browser-bridge.mjs`) with `kind: "desktop"`,
   keeps the token in its config dir (`config.json`, mode 600), reconnects by itself and starts at login.
 - **Commands** (`src-tauri/src/actions.rs`): screenshots per display, mouse and keyboard (enigo), the front
   window's UI elements (macOS Accessibility via JXA, Windows UI Automation via PowerShell), apps, clipboard,
   shell commands, files. Coordinates are a display's logical points from its top-left corner.
-- **On screen**: a click-through overlay per display (`ui/overlay.html`): "Spiridus can control this computer"
+- **On screen**: a click-through overlay per display (`ui/overlay.html`): "Spiridush can control this computer"
   while connected, and the actor's cursor, a line and a glow when it acts. The tray/menu bar icon shows the
-  state and pauses it; Settings switches off input, commands or files; the chat window talks to Spiridus's
+  state and pauses it; Settings switches off input, commands or files; the chat window talks to Spiridush's
   terminals (the extension's `/api/browsers/ext/*` routes, with the pairing token).
 
 ## Build
