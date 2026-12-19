@@ -1,1 +1,6 @@
+# the installers CI's Collect step gathers
 /out/
+# cargo's output: on a shared box keep it outside the project (CARGO_TARGET_DIR), it grows to several GB
+/src-tauri/target/
+# tauri-build's generated capability schemas
+/src-tauri/gen/

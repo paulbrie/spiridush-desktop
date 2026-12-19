@@ -1,11 +1,13 @@
 # Spiridush Desktop
 
 A small app (Tauri 2, Rust) that lets Spiridush and its agents see and drive a whole computer, as the
-Spiridush Bridge extension (`../extension`) does a Chrome tab. One code base for macOS, Windows and Linux.
+Spiridush Bridge extension (genie-local's `admin/extension`) does a Chrome tab. One code base for macOS, Windows
+and Linux.
 
 - **Pairing**: the same one-time codes as the extension (Spiridush → Remote Control → Pair a browser or computer).
-  The app connects to `<spiridus>/browser-ws` (`../server/browser-bridge.mjs`) with `kind: "desktop"`,
-  keeps the token in its config dir (`config.json`, mode 600), reconnects by itself and starts at login.
+  The app connects to `<spiridus>/browser-ws` (the hub, genie-local's `admin/server/browser-bridge.mjs`) with
+  `kind: "desktop"`, keeps the token in its config dir (`config.json`, mode 600), reconnects by itself and starts
+  at login.
 - **Commands** (`src-tauri/src/actions.rs`): screenshots per display, mouse and keyboard (enigo), the front
   window's UI elements (macOS Accessibility via JXA, Windows UI Automation via PowerShell), apps, clipboard,
   shell commands, files. Coordinates are a display's logical points from its top-left corner.
@@ -28,22 +30,49 @@ Spiridush, `<admin>/api/browsers/<id>/ollama/…` is that computer's Ollama: the
 and tries one, agents have `desktop_models` and `desktop_models_chat` (browsers-mcp), and any Ollama client pointed
 at that address, with the session or the agents' key, talks to it. Marked **Serve as this server's Ollama** in that
 panel, the computer's models are the box's own Ollama too: `http://127.0.0.1:11434` on the server
-(`server/ollama-gateway.mjs`), where agents, the ollama CLI and the apps running there find them with no key and no
-configuration.
+(genie-local's `admin/server/ollama-gateway.mjs`), where agents, the ollama CLI and the apps running there find them
+with no key and no configuration.
+
+## Protocol
+
+The hub in genie-local owns the protocol, and this app follows it: the frames (`claim`, `hello`, `state`, `cmd`,
+`chunk`, `result`, the close codes), the commands and their arguments, and the state it reports. It is to be written
+down in genie-local's `admin/docs/remote-control-protocol.md`; until then the reference is the header of
+`admin/server/browser-bridge.mjs` there, with `src-tauri/src/bridge.rs`, `actions.rs` and `models.rs` here. The
+command names are also used by the admin's Remote Control page (`admin/src/components/browsers/desktop-control.tsx`)
+and its agents' MCP tools (`admin/scripts/browsers-mcp.mjs`, `desktop_*`): a command renamed or removed here breaks
+them. Change the hub's side first, then this app.
 
 ## Build
 
 ```sh
 cd src-tauri
+cargo test                        # the unit tests (models.rs: the Ollama allowlist and addresses)
 cargo build                       # a debug build for this OS
 npx @tauri-apps/cli@2 build       # this OS's installers (dmg; nsis; AppImage and deb)
 ```
 
+On a shared Linux box, `npm run test`, `npm run check` and `npm run build:linux` do the same with cargo's output
+outside this folder (`~/.cache/spiridush-desktop-target` unless `CARGO_TARGET_DIR` says) and 4 jobs
+(`scripts/box-cargo.sh`); there are no npm dependencies.
+
 Linux needs `libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
-libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libegl-dev libgbm-dev libclang-dev`.
-CI (`.github/workflows/desktop.yml`) builds macOS (arm64, x64), Windows and Linux (x64: AppImage and deb) on
-every change here, each on its own OS since Tauri doesn't cross-compile, and attaches them to the
-`desktop-latest` pre-release that the Remote Control page links to.
+libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libegl-dev libgbm-dev libclang-dev` (CI also installs
+`patchelf`, which only the AppImage's GStreamer plugin needs: `bundleMediaFramework`, off here).
+
+CI (`.github/workflows/desktop.yml`) builds macOS (arm64, x64), Windows and Linux (x64: AppImage and deb) on every
+push to main, each on its own OS since Tauri doesn't cross-compile, and attaches them to this repo's
+`desktop-latest` pre-release under fixed names (`Spiridush-Desktop-<macos-arm64|macos-x64>.dmg`,
+`-windows-x64-setup.exe`, `-linux-x64.AppImage`, `-linux-x64.deb`) for the Remote Control page's download links
+(genie-local's `DESKTOP_RELEASE` in `admin/src/components/browsers/browsers-panel.tsx`, which still points at
+genie-local's own `desktop-latest` until it is changed to this repo's).
+
+## Where it came from
+
+Until 2026-12-19 this app lived in genie-local as `admin/desktop/` (last there at genie-local a5c37a5). It was
+split out with `git subtree split --prefix=admin/desktop`, keeping its 6 commits; their messages describe the whole
+change each made in genie-local, of which this folder was one part, and the paths they name are genie-local's. The
+workflow came from genie-local's `.github/workflows/desktop.yml`, whose own 3 commits stay there.
 
 ## Unsigned test builds
 
