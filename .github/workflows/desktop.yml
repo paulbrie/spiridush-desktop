@@ -1,0 +1,83 @@
+# Spiridush Desktop: unsigned test builds for macOS (Apple Silicon, Intel), Windows and Linux (AppImage and deb,
+# x64) on every push to main, attached to this repo's "desktop-latest" pre-release, which Spiridush's Remote Control
+# page links to by these file names (genie-local, admin/src/components/browsers/browsers-panel.tsx, DESKTOP_RELEASE).
+# Each OS builds its own (Tauri doesn't cross-compile), so one job per OS. The whole repo is the app: no paths filter.
+name: Spiridush Desktop
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # name: the files are Spiridush-Desktop-<name>.<ext> (the nsis one -setup.exe); bundles: Tauri's, space separated
+          - { os: macos-latest, target: aarch64-apple-darwin, bundles: dmg, name: macos-arm64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, bundles: dmg, name: macos-x64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis, name: windows-x64 }
+          # (24.04: the pipewire bindings xcap uses are generated from the system headers, and 22.04's pipewire 0.3.48 lacks what they bind)
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: "appimage deb", name: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux libraries (webkit, gtk, the tray, xdo for input, the screen's)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libegl-dev libgbm-dev libclang-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+          key: ${{ matrix.target }}
+      - name: Build
+        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p ../out
+          for b in ${{ matrix.bundles }}; do
+            f=$(find "target/${{ matrix.target }}/release/bundle/$b" -maxdepth 1 -type f | grep -Ei '\.(dmg|exe|AppImage|deb)$' | head -1)
+            [ -n "$f" ] || { echo "no $b bundle"; exit 1; }
+            cp "$f" "../out/Spiridush-Desktop-${{ matrix.name }}$([ "$b" = nsis ] && echo -setup).${f##*.}"
+          done
+          ls -l ../out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Attach to the desktop-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view desktop-latest >/dev/null 2>&1 || gh release create desktop-latest --prerelease \
+            --title "Spiridush Desktop (latest test build)" \
+            --notes "Unsigned test builds of Spiridush Desktop, rebuilt on every push to main. macOS: right-click → Open (or System Settings → Privacy & Security → Open Anyway), then allow Screen Recording and Accessibility. Windows: More info → Run anyway. Linux: the AppImage (chmod +x, then run it) or the deb (apt install ./Spiridush-Desktop-linux-x64.deb); X11 sessions work best."
+          gh release upload desktop-latest out/* --clobber
