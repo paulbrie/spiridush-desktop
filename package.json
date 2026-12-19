@@ -1,0 +1,10 @@
+{
+  "name": "spiridush-desktop",
+  "private": true,
+  "description": "Spiridush Desktop (Tauri 2). These scripts only run cargo in src-tauri (scripts/box-cargo.sh); there are no npm dependencies.",
+  "scripts": {
+    "check": "sh scripts/box-cargo.sh check",
+    "test": "sh scripts/box-cargo.sh test",
+    "build:linux": "sh scripts/box-cargo.sh tauri build --bundles deb appimage"
+  }
+}
