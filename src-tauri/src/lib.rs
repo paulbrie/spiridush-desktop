@@ -107,6 +107,13 @@ async fn refresh_models(b: State<'_, Arc<Bridge>>) -> Result<(), ()> {
     Ok(())
 }
 
+/// Settings' "Download the new version" (this server needs a newer app): the latest builds' page in the default
+/// browser. Only that address.
+#[tauri::command]
+async fn open_download() -> Result<(), String> {
+    actions::open(bridge::DOWNLOAD_URL).await.map(|_| ())
+}
+
 /// The chat window's calls to Spiridush (/api/browsers/ext/…), made here with the pairing token. Only these.
 #[tauri::command]
 async fn ext_api(b: State<'_, Arc<Bridge>>, method: String, path: String, query: Option<Value>, body: Option<Value>) -> Result<Value, String> {
@@ -146,7 +153,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--background"])))
-        .invoke_handler(tauri::generate_handler![get_state, show_chat, pair, unpair, reconnect, set_paused, set_allow, set_ollama, refresh_models, ext_api])
+        .invoke_handler(tauri::generate_handler![get_state, show_chat, pair, unpair, reconnect, set_paused, set_allow, set_ollama, refresh_models, ext_api, open_download])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory); // a menu bar app: no Dock icon

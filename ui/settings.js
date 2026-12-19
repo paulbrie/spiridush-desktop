@@ -19,9 +19,20 @@ function render(s) {
     ? "Not paired yet"
     : s.status === "connected"
       ? `${s.paused ? "Paused" : "Connected"} to ${host} as "${s.name}"`
-      : s.status === "connecting" ? `Connecting to ${host}…` : `Offline (${host})`;
-  $("error").textContent = s.error && s.status !== "connected" ? s.error : "";
-  $("error").classList.toggle("hidden", !(s.error && s.status !== "connected"));
+      : s.status === "connecting"
+        ? `Connecting to ${host}…`
+        : s.status === "outdated" ? `Not connected: ${host} needs a newer Spiridush Desktop` : `Offline (${host})`;
+  // Refused as too old (close 4426): the card says it, with where to get the new one; the token is kept.
+  $("outdated").classList.toggle("hidden", !s.outdated);
+  $("outdatedText").textContent = s.outdated
+    ? `${host} speaks the Remote Control protocol ${s.hubProto ?? "?"} and serves apps from protocol ${s.minProto ?? "?"}; this one (${s.version}) speaks ${s.proto}. It said: ${s.outdated}`
+    : "";
+  $("downloadUrl").textContent = s.download;
+  $("updateHost").textContent = host || "your Spiridush";
+  $("newer").classList.toggle("hidden", !!s.outdated || !(s.status === "connected" && s.hubProto > s.proto));
+  const err = s.error && s.status !== "connected" && !s.outdated;
+  $("error").textContent = err ? s.error : "";
+  $("error").classList.toggle("hidden", !err);
   $("pairForm").classList.toggle("hidden", s.paired);
   $("paired").classList.toggle("hidden", !s.paired);
   if (!filled) {
@@ -63,8 +74,12 @@ $("pairForm").addEventListener("submit", async (e) => {
     await invoke("pair", { server: $("server").value, code: $("code").value, name: $("name").value, share: $("share").value });
     $("code").value = "";
   } catch (err) {
-    $("error").textContent = String(err);
-    $("error").classList.remove("hidden");
+    // too old for that server: the outdated card says it (and the code still works once updated)
+    const s = await invoke("get_state");
+    if (!s.outdated) {
+      $("error").textContent = String(err);
+      $("error").classList.remove("hidden");
+    }
   } finally {
     $("pairBtn").disabled = false;
     $("pairBtn").textContent = "Pair";
@@ -84,6 +99,11 @@ $("checkModels").addEventListener("click", () => invoke("refresh_models"));
 $("paused").addEventListener("change", () => invoke("set_paused", { paused: $("paused").checked }));
 $("reconnect").addEventListener("click", () => invoke("reconnect"));
 $("chat").addEventListener("click", () => invoke("show_chat"));
+$("download").addEventListener("click", () => invoke("open_download"));
+$("newerLink").addEventListener("click", (e) => {
+  e.preventDefault();
+  invoke("open_download");
+});
 $("unpair").addEventListener("click", async () => {
   if (!confirm("Unpair this computer? Spiridush won't see or control it until it's paired again.")) return;
   await invoke("unpair");

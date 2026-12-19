@@ -68,6 +68,7 @@ pub fn refresh(app: &AppHandle) {
             if runs > 0 { format!(" · answering with your models ({runs})") } else { String::new() }
         ),
         (true, "connecting") => format!("Connecting to {host}…"),
+        (true, "outdated") => format!("Update needed: {host} needs a newer Spiridush Desktop (Settings)"),
         (true, _) => format!("Offline · {}", if s.error.is_empty() { host } else { s.error.clone() }),
     };
     let _ = items.status.set_text(line.clone());

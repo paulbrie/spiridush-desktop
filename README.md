@@ -36,12 +36,19 @@ with no key and no configuration.
 ## Protocol
 
 The hub in genie-local owns the protocol, and this app follows it: the frames (`claim`, `hello`, `state`, `cmd`,
-`chunk`, `result`, the close codes), the commands and their arguments, and the state it reports. It is to be written
-down in genie-local's `admin/docs/remote-control-protocol.md`; until then the reference is the header of
-`admin/server/browser-bridge.mjs` there, with `src-tauri/src/bridge.rs`, `actions.rs` and `models.rs` here. The
+`chunk`, `result`, the close codes), the commands and their arguments, and the state it reports. It is written down
+in genie-local's [`admin/docs/remote-control-protocol.md`](https://github.com/paulbrie/genie-local/blob/main/admin/docs/remote-control-protocol.md),
+with its rules for changing it; here, `src-tauri/src/bridge.rs`, `actions.rs` and `models.rs` follow it. The
 command names are also used by the admin's Remote Control page (`admin/src/components/browsers/desktop-control.tsx`)
 and its agents' MCP tools (`admin/scripts/browsers-mcp.mjs`, `desktop_*`): a command renamed or removed here breaks
 them. Change the hub's side first, then this app.
+
+**Its version.** From 0.3.1 the app says the protocol it speaks (`proto: 1`, `PROTO` in bridge.rs) in its claim and
+hello; before, it said none, which the hub reads as 1. The hub answers with the one it speaks and the oldest it
+serves (`proto`, `minProto` in `paired` and `welcome`). An app older than that minimum is refused with close code
+4426, never 4401: it keeps its token, Settings says "This server needs a newer Spiridush Desktop" with the download
+address, and it tries again only after 6 hours or Reconnect; installed, the new one says hello with the same token.
+Apps before 0.3.1 keep their token too, and retry every 30 s with the reason as their error.
 
 ## Build
 
@@ -64,8 +71,8 @@ CI (`.github/workflows/desktop.yml`) builds macOS (arm64, x64), Windows and Linu
 push to main, each on its own OS since Tauri doesn't cross-compile, and attaches them to this repo's
 `desktop-latest` pre-release under fixed names (`Spiridush-Desktop-<macos-arm64|macos-x64>.dmg`,
 `-windows-x64-setup.exe`, `-linux-x64.AppImage`, `-linux-x64.deb`) for the Remote Control page's download links
-(genie-local's `DESKTOP_RELEASE` in `admin/src/components/browsers/browsers-panel.tsx`, which still points at
-genie-local's own `desktop-latest` until it is changed to this repo's).
+(genie-local's `DESKTOP_RELEASE` in `admin/src/components/browsers/browsers-panel.tsx`, this repo's from the admin
+that writes down the protocol on; older admins link to genie-local's own `desktop-latest`, kept frozen for them).
 
 ## Where it came from
 

@@ -502,7 +502,8 @@ async fn shell(a: &Value) -> R {
     }
 }
 
-async fn open(t: &str) -> R {
+/// Open an app, a path or a URL with the OS (the `open` command; Settings' download link too).
+pub async fn open(t: &str) -> R {
     #[cfg(target_os = "macos")]
     let r = {
         let is_place = t.contains("://") || t.starts_with('/') || t.starts_with('~');

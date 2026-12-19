@@ -36,16 +36,22 @@ README.md says what it does for the person; this file is how to work on it.
 ## The protocol belongs to the hub
 
 - The hub is genie-local's `admin/server/browser-bridge.mjs`, shared with the Chrome extension. It owns the frames,
-  the close codes, the commands and the state's shape; the written reference is to be
-  `admin/docs/remote-control-protocol.md` there. Change the hub's side first, then this app, never the other way.
+  the close codes, the commands and the state's shape; the written reference is
+  `admin/docs/remote-control-protocol.md` there (README's Protocol links it). Change the hub's side first, then this
+  app, never the other way.
 - The command names (`actions.rs`) are also used by the admin's Remote Control page (`desktop-control.tsx`) and its
   MCP tools (`browsers-mcp.mjs`, `desktop_*`): rename or remove one and they break. Adding a command or an optional
   argument is safe.
-- Close codes as the app reads them (`bridge.rs`): 4401 forgets the token (revoked, unknown, or a wrong pairing
-  code), 4409 waits 5 minutes (another copy took over), anything else retries with a backoff up to 30 s. A new
-  "too old" refusal must never use 4401.
-- There is no protocol version yet: `info.version` (the app's version) is sent and stored, nothing checks it. A
-  `proto` field in `claim` and `hello` (absent meaning 1) is planned on both sides.
+- Close codes as the app reads them (`after_close` in `bridge.rs`, tested): 4401 forgets the token (revoked,
+  unknown, or a wrong pairing code), 4409 waits 5 minutes (another copy took over), 4426 keeps the token and shows
+  "This server needs a newer Spiridush Desktop" (Settings, the tray), trying again after 6 hours or Reconnect,
+  anything else retries with a backoff up to 30 s. A refusal the app can recover from must never use 4401.
+- The protocol's version: `PROTO` in `bridge.rs` (1), sent as `proto` in the claim and the hello (`first_frame`);
+  the hub's `proto` and `minProto` from its `paired`, `welcome` and `refused` frames are kept in the status (Settings
+  says when the hub speaks a newer one). Raise `PROTO` only with the hub, by the doc's rule. `info.version` (the
+  app's version) is sent too, and shown on the Remote Control page beside the protocol.
+- Versions: a patch for what changes no capability (a fix, a field added to the state or the frames: 0.1.1, 0.3.1),
+  a minor for a new capability (Linux builds 0.2.0, local models 0.3.0). Cargo.toml and tauri.conf.json together.
 
 ## Never change
 

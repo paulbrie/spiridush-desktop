@@ -18,6 +18,7 @@ button:disabled { opacity: .5; cursor: default; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #a1a1aa; }
 .dot.connected { background: var(--ok); }
 .dot.connecting { background: #f59e0b; }
+.dot.outdated { background: var(--bad); }
 .hidden { display: none !important; }
 .switch { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; font-weight: 400; cursor: pointer; }
 .switch input { margin-top: 3px; }

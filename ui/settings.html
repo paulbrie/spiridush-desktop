@@ -6,6 +6,14 @@
   <div class="row" style="margin-top: 6px"><span id="dot" class="dot"></span><span id="status" class="muted"></span></div>
   <div id="error" class="err hidden" style="margin-top: 6px"></div>
 
+  <div id="outdated" class="card hidden">
+    <div style="font-weight: 600">This server needs a newer Spiridush Desktop</div>
+    <div class="muted" id="outdatedText" style="margin-top: 4px"></div>
+    <div class="row"><button class="primary" id="download" type="button">Download the new version</button></div>
+    <div class="muted" style="margin-top: 8px">From <code id="downloadUrl"></code>, or on <span id="updateHost"></span>: Remote Control → Spiridush Desktop. This computer stays paired: install the new one and it reconnects by itself.</div>
+  </div>
+  <div id="newer" class="muted hidden" style="margin-top: 6px">A newer Spiridush Desktop is out for this server (this one still works). <a href="#" id="newerLink">Download it</a></div>
+
   <form id="pairForm" class="card hidden">
     <div class="muted">On Spiridush, open <b>Remote Control</b>, click <b>Pair a browser or computer</b> and type the code here. What you share below can then be used from Spiridush, by everyone signed in to it, and by its agents.</div>
     <label for="share">What to share</label>
